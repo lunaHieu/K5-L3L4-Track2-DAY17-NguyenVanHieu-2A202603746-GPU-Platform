@@ -1,0 +1,11 @@
+{
+  "source": "bench_contig_nchw.json",
+  "gpu": "NVIDIA GeForce RTX 2050",
+  "valid": true,
+  "X_gpu_img_s": 4586.953969129552,
+  "batch": 128,
+  "p50_ms": 22.799749996920582,
+  "p95_ms": 26.878300006501377,
+  "T_cold_s": 0.5058257999917259,
+  "time": 1796133604.1858587
+}

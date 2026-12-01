@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-classifier
+  labels:
+    app: gpu-classifier
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: gpu-classifier
+  template:
+    metadata:
+      labels:
+        app: gpu-classifier
+    spec:
+      containers:
+        - name: classifier
+          image: logix-vn/parcel-resnet18:v1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BATCH_SIZE
+              value: "128"
+            - name: MODEL_PATH
+              value: "/models/resnet18_fp16.pt"
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+              nvidia.com/gpu: 1
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+              nvidia.com/gpu: 1
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 2
+            failureThreshold: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10

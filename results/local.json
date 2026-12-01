@@ -1,0 +1,19 @@
+{
+  "python": "3.11.9",
+  "os": "Windows 10",
+  "machine": "AMD64",
+  "cpu_count": 12,
+  "node_hash": "c3722ccbc171",
+  "time": 1796116953.3440108,
+  "nvidia_smi": {
+    "name": "NVIDIA GeForce RTX 2050",
+    "driver": "546.80",
+    "memory": "4096 MiB",
+    "uuid_hash": "43a402e44c32"
+  },
+  "torch": null,
+  "spawn_ok": true,
+  "io_ok": true,
+  "py_ok": true,
+  "suggested_n_workers": 8
+}

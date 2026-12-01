@@ -1,0 +1,53 @@
+app:
+  name: "LogiX-VN Parcel Image Classification (100x)"
+  one_line: "Real-time parcel image classification service for 100 sorting hubs nationwide."
+load:
+  peak_rps: 10000
+  peak_to_avg: 4.0
+  slo_p95_ms: 150
+  assumption_why: "100 sorting hubs x 100 parcels/s at peak evening shift; avg is 2500 rps (4x lower off-peak)."
+tiers:
+  - name: "api-preprocess"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 1000
+    target_util: 0.7
+    replicas_peak: 15
+    replicas_min: 4
+    latency_s: 0.015
+    in_flight: 150.0
+    cold_start_s: 2.0
+    scale_signal: "concurrency"
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: "gpu-classifier"
+    kind: "Deployment"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 4586.95
+    target_util: 0.7
+    replicas_peak: 4
+    replicas_min: 2
+    latency_s: 0.027
+    in_flight: 270.0
+    cold_start_s: 0.51
+    scale_signal: "queue_depth"
+    gpu: {type: "NVIDIA-RTX-2050", per_replica: 1, sharing: dedicated}
+evidence:
+  from_s1: {X_gpu_img_s: 4586.953969129552, T_cold_s: 0.5058257999917259}
+  from_s2: {queue_policy_p95_wait_s: 1.0, cpu_policy_p95_wait_s: 147.0}
+cost:
+  gpu_hour_usd: 0.35
+  gpu_hours_per_day_min: 48
+  gpu_hours_per_day_peak: 56
+  usd_per_1k_requests: 0.00009
+failure_modes:
+  - what: "Conveyor camera burst > 3x peak floods GPU queue and exceeds 150ms SLO"
+    detect: "queue_depth > 500 or p95_wait_s > 0.1s for 15s"
+    respond: "Scale gpu-classifier via HPA queue_depth and shed low-priority batch re-scans"
+  - what: "Corrupted or oversized camera frame crashes preprocessing or causes OOM on GPU"
+    detect: "http_4xx_5xx_rate > 1% or pod OOMKilled events"
+    respond: "Reject frames > 5MB at api-preprocess, route bad frames to DLQ, keep pod isolated"
+  - what: "GPU node thermal throttling or CUDA Xid error degrades per-replica throughput below 3000 img/s"
+    detect: "gpu_classifier_img_s < 3000 or readinessProbe /readyz failures"
+    respond: "Drain node, cordon unhealthy GPU, and shift traffic to healthy replicas"
